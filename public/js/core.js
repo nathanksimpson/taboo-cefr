@@ -117,8 +117,24 @@ function save(key, val) {
   try { localStorage.setItem(key, JSON.stringify(val)); } catch { /* storage unavailable */ }
 }
 
+/** Card sets ticked the first time a game is opened: A1 in Classroom, A2 + B1 in Nadu. */
+const OLD_DEFAULT_SETS = ['A2', 'B1'];
+export const DEFAULT_SETS = EDITION.id === 'classroom' ? ['A1'] : OLD_DEFAULT_SETS;
+
+// Classroom used to start on A2 + B1. Saved setups still on exactly that are moved to the new default once;
+// any other choice is left alone, and picking A2 + B1 again afterwards is remembered.
+if (EDITION.id === 'classroom' && !load('taboo.defaultSets.v2', false)) {
+  const wasDefault = (sets) => Array.isArray(sets) && sets.join() === OLD_DEFAULT_SETS.join();
+  for (const key of [K.settings, 'hotseat.settings.v1']) {
+    const s = load(key, null);
+    if (wasDefault(s?.sets)) save(key, { ...s, sets: [...DEFAULT_SETS] });
+  }
+  if (wasDefault(load('online.sets.v1', null))) save('online.sets.v1', DEFAULT_SETS);
+  save('taboo.defaultSets.v2', true);
+}
+
 export const DEFAULT_SETTINGS = {
-  sets: ['A2', 'B1'],
+  sets: [...DEFAULT_SETS],
   seconds: 60,
   skipMode: 'limited', // 'free' | 'penalty' | 'limited'
   freeSkips: 1,

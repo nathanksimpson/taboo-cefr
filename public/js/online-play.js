@@ -1,6 +1,6 @@
 // Taboo Online — each player on their own device, synced through a room on the server.
 import {
-  SET_LABEL, SET_LANG, TEAM_COLORS, cardLang, activeCards, wordKey, seenStore, buildDeck, esc, sfx, shortcutKey, EDITION,
+  SET_LABEL, SET_LANG, TEAM_COLORS, cardLang, activeCards, wordKey, seenStore, buildDeck, esc, sfx, shortcutKey, EDITION, DEFAULT_SETS,
 } from './core.js';
 import { setupDeckPicker, deckSummary } from './decks.js';
 import { openCardManager, cardManagerOpen } from './cardmanager.js';
@@ -33,8 +33,8 @@ const langName = (l) => T[ui].langName[l];
 const KOREAN = EDITION.features.korean; // Classroom: everyone explains in English
 const profile = load('online.profile.v1', { name: '', lang: ui === 'ko' ? 'en' : 'ko' });
 if (!KOREAN) profile.lang = 'en';
-const DEFAULT_SETS = { en: ['A2', 'B1'], ko: ['K1', 'K2'] };
-const deckSettings = { sets: load('online.sets.v1', null) || DEFAULT_SETS[profile.lang] };
+const STARTER_SETS = { en: DEFAULT_SETS, ko: ['K1', 'K2'] };
+const deckSettings = { sets: load('online.sets.v1', null) || [...STARTER_SETS[profile.lang]] };
 let sounds = load('online.sounds.v1', true);
 const saveProfile = () => save('online.profile.v1', profile);
 
@@ -177,7 +177,7 @@ function setMyLang(lang) {
   profile.lang = lang; saveProfile();
   // switch to the new language's starter decks if every chosen deck was in the old language
   if (deckSettings.sets.length && deckSettings.sets.every((s) => s !== 'MY' && SET_LANG(s) !== lang)) {
-    deckSettings.sets = [...DEFAULT_SETS[lang]]; save('online.sets.v1', deckSettings.sets);
+    deckSettings.sets = [...STARTER_SETS[lang]]; save('online.sets.v1', deckSettings.sets);
   }
   if (code) send({ type: 'profile', lang });
 }

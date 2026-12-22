@@ -1,5 +1,5 @@
 // Hot Seat bits shared by the controller and the class view.
-import { makeSync, settingsStore, sum, EDITION } from './core.js';
+import { makeSync, settingsStore, sum, EDITION, DEFAULT_SETS } from './core.js';
 
 // In class Korean is off limits; in the Nadu edition both languages are in play.
 const MIX = EDITION.features.korean ? ['switch languages', 'switched languages'] : ['use Korean', 'used Korean'];
@@ -8,7 +8,7 @@ export const sync = makeSync('hotseat.game.v1', 'hotseat-cefr');
 
 const baseSettings = settingsStore('hotseat.settings.v1', {
   style: 'hotseat', // 'hotseat' | 'whoami' | 'charades'
-  sets: ['A2', 'B1'],
+  sets: [...DEFAULT_SETS],
   seconds: 90,
   passMode: 'limited', // 'free' | 'limited' | 'penalty'
   freePasses: 2,

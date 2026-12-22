@@ -103,7 +103,7 @@ Taboo and Hot Seat share one room: switch games on your computer and everyone's 
 The room is a small Worker + Durable Object in `src/worker.js` (free plan is fine). It never sees the deck, and it removes the card from what it sends to anyone who shouldn't see it.
 
 ### Setup options
-- Pick any mix of card sets: A1, A2, B1, B2, C1, C2 and **My cards**
+- Pick any mix of card sets: A1, A2, B1, B2, C1, C2 and **My cards** (A1 is ticked to start with)
 - 2–6 teams with your own names
 - Turn timer: 30s / 45s / 1 min / 1.5 min / 2 min or any number of seconds
 - Skips: free, always −1, or *N free per turn then −1*
