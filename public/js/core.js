@@ -243,7 +243,7 @@ export function shuffle(a) {
   return arr;
 }
 
-export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+export { esc } from './html.js';
 
 // Same-browser window sync: BroadcastChannel, with localStorage events as backup.
 // Each game gets its own storage key and channel.

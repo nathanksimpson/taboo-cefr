@@ -4,6 +4,8 @@
 import { SET_LABEL, TEAM_COLORS, esc, sfx } from './core.js';
 import { qrSvg } from './qr.js';
 import { teamCount, teamName, members, explainerOf, seatFor, turnLimit, scoreLog } from './online-engine.js';
+import { isExtra } from './online-extra.js';
+import { mountExtra } from './online-extra-ui.js';
 import { T } from './online-text.js';
 import { getLang, onLangChange } from './i18n.js';
 
@@ -132,7 +134,7 @@ function renderLobby() {
   $('#scr').innerHTML = `<div class="scr-lobby">
     ${joinBlock()}
     <div class="scr-side">
-      <p class="scr-game"><b>${esc(T[ui].titleOf[st.style])}</b> · ${esc(st.mode === 'coop' ? t('coop') : `${t('teams')} (${st.teamCount})`)} · ${st.seconds}s · ${esc(st.rounds ? `${t('rounds')} ${st.rounds}` : t('roundOpen', { n: '∞' }))}</p>
+      <p class="scr-game"><b>${esc(T[ui].titleOf[st.style])}</b>${isExtra(s) ? '' : ` · ${esc(st.mode === 'coop' ? t('coop') : `${t('teams')} (${st.teamCount})`)} · ${st.seconds}s · ${esc(st.rounds ? `${t('rounds')} ${st.rounds}` : t('roundOpen', { n: '∞' }))}`}</p>
       <h2>${esc(t('players'))} · ${s.order.length}</h2>
       ${players ? `<ul class="scr-players">${players}</ul>` : `<p class="muted">${esc(t('scrNoPlayers'))}</p>`}
       <p class="scr-hint">${esc(s.order.length < 2 ? t('scrWaiting') : t('scrStartHint'))}</p>
@@ -150,8 +152,23 @@ function cardHtml(c) {
   </div>`;
 }
 
+let extraUi = null;
+let extraStage = null;
+/** Story Chain / How Well Do You Know Me?: the same screens as on the phones, watching only. */
+function renderExtra() {
+  if (!extraStage?.isConnected) {
+    $('#scr').innerHTML = '<div class="scr-bar"><div class="team-chip"><span class="dot"></span><span id="xg-progress"></span></div></div><div class="scr-center" id="xg-stage"></div>';
+    extraStage = $('#xg-stage');
+    extraUi = mountExtra({ stage: extraStage, t, ui: () => ui, state: () => state, pid, online: () => online, send: () => {}, hand: () => [], langName, display: true });
+  }
+  $('#xg-progress').textContent = extraUi.progress();
+  extraUi.render();
+  $('#scoreboard').hidden = true;
+}
+
 function renderGame() {
   const s = state;
+  if (isExtra(s)) { renderExtra(); return; }
   const tr = s.turn;
   const style = s.settings.style;
   const { lead, team, seat } = people();

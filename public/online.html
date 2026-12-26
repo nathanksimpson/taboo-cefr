@@ -76,14 +76,14 @@
     <section class="panel">
       <div class="panel-head"><h2><span class="step">1</span> <span data-t="game">Game</span></h2></div>
       <div class="seg activity-seg" id="style">
-        <button data-style="taboo" data-t="styleTaboo">Taboo</button><button data-style="hotseat" data-t="styleHotseat">Hot Seat</button><button data-style="whoami" data-t="styleWhoami">Who Am I?</button>
+        <button data-style="taboo" data-t="styleTaboo">Taboo</button><button data-style="hotseat" data-t="styleHotseat">Hot Seat</button><button data-style="whoami" data-t="styleWhoami">Who Am I?</button><button data-style="story" data-t="styleStory">Story Chain</button><button data-style="know" data-only="nadu" data-t="styleKnow">Know Me?</button>
       </div>
       <p class="hint" id="style-desc"></p>
-      <div class="seg mode-seg" id="mode">
+      <div class="seg mode-seg" id="mode" data-for="turns">
         <button data-mode="coop" data-t="coop">Co-op</button><button data-mode="teams" data-t="teams">Teams</button>
       </div>
-      <p class="hint" id="mode-desc"></p>
-      <div class="rule" id="teams-rule">
+      <p class="hint" id="mode-desc" data-for="turns"></p>
+      <div class="rule" id="teams-rule" data-for="turns">
         <div class="rule-label" data-t="teamCount">Teams</div>
         <div class="rule-body">
           <div class="stepper">
@@ -94,11 +94,11 @@
           <div class="team-names" id="team-name-inputs"></div>
         </div>
       </div>
-      <div class="rule">
+      <div class="rule" data-for="turns">
         <div class="rule-label" data-t="timer">Turn timer</div>
         <div class="rule-body"><div class="seg" id="timer-presets"></div></div>
       </div>
-      <div class="rule">
+      <div class="rule" data-for="turns">
         <div class="rule-label" data-t="skips">Skips</div>
         <div class="rule-body">
           <div class="seg" id="skip-modes">
@@ -109,7 +109,7 @@
           <label class="inline" id="free-skips-wrap"><input type="number" id="free-skips" min="0" max="20"> <span data-t="freePerTurn">free per turn</span></label>
         </div>
       </div>
-      <div class="rule">
+      <div class="rule" data-for="turns">
         <div class="rule-label" id="pen-label">Taboo word said</div>
         <div class="rule-body"><label class="check"><input type="checkbox" id="taboo-penalty"> <span data-t="tabooPen">Costs 1 point</span></label></div>
       </div>
@@ -117,9 +117,25 @@
         <div class="rule-label" data-t="avoidLabel">Words to avoid</div>
         <div class="rule-body"><label class="check"><input type="checkbox" id="show-avoid"> <span data-t="showAvoid">Show the card's taboo words as extra words to avoid</span></label></div>
       </div>
-      <div class="rule">
+      <div class="rule" data-for="turns">
         <div class="rule-label" data-t="rounds">Rounds</div>
         <div class="rule-body"><label class="inline"><input type="number" id="rounds" min="0" max="20"> <span class="muted" id="rounds-note"></span></label></div>
+      </div>
+      <div class="rule" data-for="story">
+        <div class="rule-label" data-t="storyLenLabel">Story length</div>
+        <div class="rule-body"><label class="inline"><input type="number" id="story-length" min="0" max="60"> <span class="muted" data-t="storyLenNote">sentences (0 = until you end it)</span></label></div>
+      </div>
+      <div class="rule" data-for="story">
+        <div class="rule-label" data-t="starterLabel">First line</div>
+        <div class="rule-body"><label class="check"><input type="checkbox" id="story-starter"> <span data-t="starterCheck">Begin with a random opening line</span></label></div>
+      </div>
+      <div class="rule" data-for="know">
+        <div class="rule-label" data-t="knowCountLabel">Questions</div>
+        <div class="rule-body"><label class="inline"><input type="number" id="know-count" min="1" max="20"> <span class="muted" data-t="knowCountNote">about each player</span></label></div>
+      </div>
+      <div class="rule" data-for="know">
+        <div class="rule-label" data-t="knowCatsLabel">Topics</div>
+        <div class="rule-body" id="know-cats"></div>
       </div>
     </section>
 
@@ -129,10 +145,10 @@
       <div id="team-board" class="team-board"></div>
     </section>
 
-    <section class="panel">
+    <section class="panel" id="decks-panel">
       <div class="panel-head"><h2><span class="step">3</span> <span data-t="myDecks">My cards</span></h2>
         <button class="btn ghost small" id="manage-cards" data-t="manageCards">Manage cards…</button></div>
-      <p class="hint" data-t="myDecksNote">When it's your turn to explain, your cards come from these decks. Everyone picks their own.</p>
+      <p class="hint" id="decks-note" data-t="myDecksNote">When it's your turn to explain, your cards come from these decks. Everyone picks their own.</p>
       <div id="deck-picker"></div>
       <p class="hint" id="deck-count"></p>
     </section>

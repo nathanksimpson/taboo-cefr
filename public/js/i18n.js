@@ -127,6 +127,24 @@ const KO = {
   'Explain in English': '영어로 설명', 'Explain in Korean': '한국어로 설명', 'Hand the screen to the explainer.': '설명하는 사람에게 화면을 넘기세요.',
   'Plus one': '1점 더하기', 'Minus one': '1점 빼기', English: '영어', '한국어': '한국어',
 
+  // Story Chain and How Well Do You Know Me?
+  'Story Chain': '이야기 잇기', 'Story Chain CEFR': '이야기 잇기', 'Story Chain Nadu': '이야기 잇기', 'Story Chain — Class view': '이야기 잇기 — 교실 화면', Story: '이야기',
+  'Take turns adding a sentence to one story. Every sentence uses the word on your card.': '돌아가며 한 문장씩 이야기를 이어 써요. 문장마다 내 카드의 단어를 써야 해요.',
+  'How Well Do You Know Me?': '나를 얼마나 알아?',
+  'One of you answers a question about yourself. The other guesses. Then you see both answers.': '한 사람은 자신에 대한 질문에 답하고, 다른 사람은 추측해요. 그다음 두 답을 함께 봐요.',
+  'Answers stay hidden until you both finish': '둘 다 답할 때까지 답이 보이지 않아요',
+  'A story is still in progress.': '쓰고 있던 이야기가 있어요.', 'Resume story': '이야기 이어 쓰기', 'Start story ▶': '이야기 시작 ▶', 'End story': '이야기 끝내기',
+  'First line': '첫 문장', 'Leave empty and the first player starts the story': '비워 두면 첫 번째 사람이 이야기를 시작해요', '🎲 New line': '🎲 다른 문장',
+  'Story length': '이야기 길이', sentences: '문장', or: '또는', 'Until you end it': '직접 끝낼 때까지', 'Thinking time': '생각할 시간', 'No timer': '제한 없음',
+  'Teams compete': '팀 대결', 'Whole class together': '모두 함께', 'Everyone writes one story together, with no points.': '모두 함께 하나의 이야기를 써요. 점수는 없어요.',
+  'Whole class': '모두 함께', 'Everyone together': '모두 함께',
+  '↻ Different word': '↻ 다른 단어', 'Write the next sentence…': '다음 문장을 쓰세요…', 'Uses the word': '단어를 썼어요', 'Uses the word (+1 point)': '단어를 썼어요 (+1점)', 'Add to story': '이야기에 추가',
+  '↶ Undo last sentence': '↶ 마지막 문장 되돌리기', 'Skip this turn': '이번 차례 넘기기', 'Tap a sentence to correct it.': '문장을 누르면 고칠 수 있어요.',
+  '📋 Copy story': '📋 이야기 복사', '✓ Copied': '✓ 복사했어요', 'Keep writing': '계속 쓰기', 'New story': '새 이야기', 'The end': '끝',
+  'Last sentence: finish the story!': '마지막 문장: 이야기를 끝내 주세요!', 'Waiting for the story to start…': '이야기가 시작되기를 기다리는 중…',
+  'Start a new story? The current one will be cleared.': '새 이야기를 시작할까요? 지금 이야기는 지워져요.', 'End the story here?': '여기서 이야기를 끝낼까요?', 'Copy the story': '이야기 복사',
+  'Your browser blocked the pop-up. Allow pop-ups for this site, or open /story-class.html in a new window.': '브라우저가 새 창을 막았어요. 이 사이트의 팝업을 허용하거나 /story-class.html을 새 창으로 여세요.',
+
   // pop-ups
   'Start a new game? The current scores will be cleared.': '새 게임을 시작할까요? 지금 점수는 지워져요.',
   'Count the points from the current turn?': '이번 턴 점수를 더할까요?',
@@ -156,6 +174,9 @@ const PATTERNS = [
   [/^(.+) uses its own decks: (\d+) cards in play from (.+)\.$/, (m) => `${nm(m[1])} 전용 덱: 카드 ${m[2]}장 (${m[3]}).`],
   [/^(.+) explains in (English|한국어), but its decks have no (?:English|한국어) cards, so it'll get (.+) cards\.$/, (m) =>
     `${nm(m[1])}은(는) ${m[2] === 'English' ? '영어' : '한국어'}로 설명하지만 덱에 그 언어 카드가 없어서 ${m[3].replace('English', '영어')} 카드가 나와요.`],
+  [/^Sentence (\d+) of (\d+)$/, (m) => `${m[2]}문장 중 ${m[1]}번째`],
+  [/^Sentence (\d+)$/, (m) => `${m[1]}번째 문장`],
+  [/^(\d+) sentences$/, (m) => `${m[1]}문장`],
   [/^Team (\d+)$/, (m) => `${m[1]}팀`],
   [/^Team (\d+):$/, (m) => `${m[1]}팀:`],
   [/^(\d+) teams$/, (m) => `${m[1]}팀`],

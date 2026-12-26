@@ -21,6 +21,7 @@ export const EDITIONS = {
       korean: false, // Korean TOPIK decks, and each team choosing the language it explains in
       koreanMenus: false, // EN / 한국어 switch for the menus
       teacherRooms: true, // 🌐 Online: the teacher's screen runs a room that phones join (join.html)
+      coupleGames: false, // How Well Do You Know Me?
       playerRooms: true, // student-run rooms: groups play on their own phones, no teacher screen (online.html, screen.html)
     },
   },
@@ -36,6 +37,7 @@ export const EDITIONS = {
       korean: true,
       koreanMenus: true,
       teacherRooms: false,
+      coupleGames: true,
       playerRooms: true,
     },
   },

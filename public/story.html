@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Story Chain CEFR</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="manifest" href="site.webmanifest">
+  <meta name="apple-mobile-web-app-title" content="Taboo CEFR">
+  <meta name="theme-color" content="#ffc61a">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/app.css">
+  <script>/* edition first, so the page never flashes the wrong one (details in js/edition.js) */
+    (function () { var d = document.documentElement, h = /nadu/i.test(location.hostname) ? 'nadu' : 'classroom';
+      try { var a = new URLSearchParams(location.search).get('edition'); if (a === 'nadu' || a === 'classroom') sessionStorage.setItem('edition', a); h = sessionStorage.getItem('edition') || h; } catch (e) {}
+      d.dataset.edition = h; })();</script>
+  <script type="module" src="js/edition.js"></script>
+</head>
+<body class="explainer story">
+  <header class="topbar">
+    <a class="brand" href="./"><span class="brand-mark">✎</span> Story Chain <span class="brand-sub">CEFR</span></a>
+    <div class="topbar-actions">
+      <button class="btn ghost" id="open-class" title="Open the class view in a new window for a second screen">⧉ Class view</button>
+      <button class="btn ghost" id="manage-cards-top">Cards</button>
+    </div>
+  </header>
+
+  <!-- SETUP -->
+  <main id="setup" class="setup">
+    <div id="resume-banner" class="banner" hidden>
+      <span>A story is still in progress.</span>
+      <button class="btn primary" id="resume">Resume story</button>
+    </div>
+
+    <section class="panel">
+      <div class="panel-head"><h2><span class="step">1</span> Decks</h2>
+        <button class="btn ghost small" id="manage-cards">Manage cards…</button></div>
+      <div id="deck-picker"></div>
+      <p class="hint" id="deck-count"></p>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2><span class="step">2</span> Teams</h2>
+        <div class="stepper">
+          <button class="btn ghost small" id="team-minus" aria-label="Fewer teams">−</button>
+          <span id="team-count">2</span>
+          <button class="btn ghost small" id="team-plus" aria-label="More teams">+</button>
+        </div></div>
+      <div class="seg mode-seg" id="play-mode" role="radiogroup" aria-label="How to play">
+        <button type="button" role="radio" data-mode="teams">Teams compete</button>
+        <button type="button" role="radio" data-mode="coop">Whole class together</button>
+      </div>
+      <div id="coop-box" class="coop-box" hidden>
+        <label class="field" hidden><span>Class name <span class="muted">(for the class best)</span></span><input id="class-name" maxlength="24" placeholder="e.g. Rainbow 3"></label>
+        <p class="hint" id="coop-hint"></p>
+      </div>
+      <div id="team-names" class="team-names"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2><span class="step">3</span> Story</h2></div>
+      <div class="rule">
+        <div class="rule-label">First line</div>
+        <div class="rule-body starter-body">
+          <input id="starter" maxlength="240" aria-label="First line" placeholder="Leave empty and the first player starts the story">
+          <button type="button" class="btn ghost small" id="starter-new">🎲 New line</button>
+        </div>
+      </div>
+      <div class="rule">
+        <div class="rule-label">Story length</div>
+        <div class="rule-body">
+          <div class="seg" id="length-presets"></div>
+          <label class="inline"><span>or</span> <input type="number" id="length" min="0" max="60"> <span>sentences <span class="muted">(0 = until you end it)</span></span></label>
+        </div>
+      </div>
+      <div class="rule">
+        <div class="rule-label">Thinking time</div>
+        <div class="rule-body"><div class="seg" id="timer-presets"></div></div>
+      </div>
+      <div class="rule">
+        <div class="rule-label">Extras</div>
+        <div class="rule-body"><label class="check"><input type="checkbox" id="sounds"> Sound effects</label></div>
+      </div>
+    </section>
+
+    <div class="setup-actions">
+      <span class="setup-summary" id="setup-summary"></span>
+      <button class="btn primary big" id="start">Start story ▶</button>
+    </div>
+  </main>
+
+  <!-- PLAY -->
+  <main id="play" class="play" hidden>
+    <div class="playbar">
+      <div class="team-chip" id="cur-team"></div>
+      <div class="timer" id="timer"></div>
+      <div class="playbar-actions">
+        <button class="btn ghost small" id="end-game">End story</button>
+      </div>
+    </div>
+    <div id="stage" class="stage">
+      <div class="story-play" id="story-play">
+        <section class="story-turn" id="story-turn">
+          <div class="xg-word" id="word" translate="no"></div>
+          <button type="button" class="link" id="swap">↻ Different word</button>
+          <textarea id="sentence" rows="3" maxlength="240" placeholder="Write the next sentence…" aria-label="Write the next sentence…"></textarea>
+          <label class="check"><input type="checkbox" id="used"> <span id="used-label">Uses the word</span></label>
+          <button type="button" class="btn primary big" id="add">Add to story</button>
+          <div class="act-minor"><button type="button" class="link" id="undo">↶ Undo last sentence</button><button type="button" class="link" id="pass">Skip this turn</button></div>
+        </section>
+        <section class="story-side">
+          <p class="eyebrow" id="progress"></p>
+          <div class="story-page" id="story" translate="no"></div>
+          <p class="hint">Tap a sentence to correct it.</p>
+          <div class="row-btns" id="over-btns" hidden>
+            <button type="button" class="btn ghost" id="copy">📋 Copy story</button>
+            <button type="button" class="btn ghost" id="more">Keep writing</button>
+            <button type="button" class="btn primary" id="again">New story</button>
+          </div>
+        </section>
+      </div>
+    </div>
+    <div id="scoreboard" class="scoreboard"></div>
+  </main>
+
+  <script type="module" src="js/story.js"></script>
+</body>
+</html>

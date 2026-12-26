@@ -1,11 +1,15 @@
 // Taboo Online — game rules shared by the room server (src/worker.js) and the browser.
 // Pure functions, no DOM: the server applies every action, then sends each player their own view.
 
+import {
+  EXTRA_STYLES, EXTRA_DEFAULTS, isExtra, extraSettings, startExtra, applyExtra, hideExtra, cleanStr, clampInt, cleanCard,
+} from './online-extra.js';
+
 export const MAX_PLAYERS = 12;
 export const MAX_TEAMS = 4;
 export const RESULTS = ['correct', 'taboo', 'skip'];
 
-export const STYLES = ['taboo', 'hotseat', 'whoami'];
+export const STYLES = ['taboo', 'hotseat', 'whoami', ...EXTRA_STYLES]; // Story Chain and How Well Do You Know Me? are in online-extra.js
 
 export const DEFAULT_SETTINGS = {
   style: 'taboo',        // 'taboo' | 'hotseat' (describe to the player in the hot seat) | 'whoami' (hot seat asks yes/no questions)
@@ -18,6 +22,7 @@ export const DEFAULT_SETTINGS = {
   freeSkips: 1,
   tabooPenalty: true,
   rounds: 3,             // a round = everyone (co-op) or every team (teams) explains once · 0 = until you end it
+  ...EXTRA_DEFAULTS,
 };
 
 export function newRoom(code) {
@@ -27,9 +32,6 @@ export function newRoom(code) {
     history: [], best: 0, lastTurn: null,
   };
 }
-
-const clampInt = (v, lo, hi, d) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
-const cleanStr = (v, max) => String(v ?? '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, max);
 
 export const teamCount = (s) => (s.settings.mode === 'coop' ? 1 : s.settings.teamCount);
 export const teamName = (s, t) => (s.settings.mode === 'coop' ? '' : s.settings.teamNames[t] || `Team ${t + 1}`);
@@ -92,14 +94,6 @@ function smallestTeam(s) {
   return best;
 }
 
-function cleanCard(c) {
-  if (!c || typeof c !== 'object') return null;
-  const word = cleanStr(c.word, 60);
-  const taboo = Array.isArray(c.taboo) ? c.taboo.slice(0, 6).map((t) => cleanStr(t, 40)).filter(Boolean) : [];
-  if (!word) return null;
-  return { word, taboo, level: cleanStr(c.level, 12), lang: c.lang === 'ko' ? 'ko' : 'en', id: cleanStr(c.id, 80) };
-}
-
 function finishTurn(s) {
   s.phase = 'review';
   // time ran out on a card: keep it in the summary (0 points; it can be fixed to ✓ if it was guessed at the buzzer)
@@ -130,6 +124,10 @@ function endGame(s) {
 export function apply(s, pid, a, now) {
   const me = s.players[pid];
   const st = s.settings;
+  if (me && s.phase !== 'lobby' && isExtra(s)) {
+    const done = applyExtra(s, pid, a);
+    if (done !== undefined) return done;
+  }
   switch (a.type) {
     case 'hello': {
       if (!me) {
@@ -189,7 +187,7 @@ export function apply(s, pid, a, now) {
     case 'settings': {
       if (!me || s.phase !== 'lobby') return 'no';
       const p = a.patch || {};
-      const toTeams = p.mode === 'teams' && st.mode !== 'teams';
+      const toTeams = p.mode === 'teams' && st.mode !== 'teams' && !EXTRA_STYLES.includes(p.style || st.style);
       if (p.mode === 'coop' || p.mode === 'teams') st.mode = p.mode;
       if (STYLES.includes(p.style)) st.style = p.style;
       if (p.showAvoid !== undefined) st.showAvoid = !!p.showAvoid;
@@ -200,6 +198,7 @@ export function apply(s, pid, a, now) {
       if (p.freeSkips !== undefined) st.freeSkips = clampInt(p.freeSkips, 0, 20, 1);
       if (p.tabooPenalty !== undefined) st.tabooPenalty = !!p.tabooPenalty;
       if (p.rounds !== undefined) st.rounds = clampInt(p.rounds, 0, 20, 3);
+      extraSettings(st, p);
       // switching to teams: deal players out evenly; otherwise just keep everyone on a real team
       if (toTeams) s.order.forEach((q, i) => { s.players[q].team = i % st.teamCount; });
       else for (const q of s.order) if (s.players[q].team >= st.teamCount) s.players[q].team = smallestTeam(s);
@@ -208,6 +207,8 @@ export function apply(s, pid, a, now) {
     case 'start': {
       if (!me || s.phase !== 'lobby') return 'no';
       if (s.order.length < 2) return 'need-two';
+      if (isExtra(s)) return startExtra(s);
+      s.story = null; s.know = null;
       if (st.mode === 'teams') {
         for (let t = 0; t < st.teamCount; t++) if (!members(s, t).length) return 'empty-team';
         if (st.style === 'hotseat') for (let t = 0; t < st.teamCount; t++) if (members(s, t).length < 2) return 'small-team';
@@ -313,7 +314,7 @@ export function apply(s, pid, a, now) {
  * and (in team games) to the other teams, who watch for taboo words — never to the guessers.
  */
 export function viewFor(s, pid, { display = false } = {}) {
-  const v = { ...s, turn: null, you: pid };
+  const v = hideExtra({ ...s, turn: null, you: pid }, pid, display);
   if (!s.turn) return v;
   const t = s.turn;
   const running = s.phase === 'playing' || s.phase === 'paused';

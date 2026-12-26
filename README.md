@@ -40,6 +40,21 @@ One student sits facing away from the screen; everyone else can see the word.
 - Optional harder mode shows 3 "don't say" words under the word.
 - **One screen is fine:** the controller shows the word large, so you can mirror an iPad straight to the projector. On a PC with two screens, **⧉ Class view** opens a projector-only window.
 
+## Story Chain (`/story.html`)
+
+One story, built a sentence at a time. Each turn shows a word from the chosen decks, and the next sentence has to use it. Both editions.
+
+- **One screen:** type each sentence on the computer. **⧉ Class view** (`story-class.html`) shows the word and the story on the projector, including the sentence being typed.
+- Everyone together, or teams taking turns: a team gets 1 point when its sentence uses the word. *Uses the word* ticks itself for common forms (go → went, 마시다 → 마셨어요); tick or untick it by hand when it's wrong.
+- Random or your own first line, 1–60 sentences or open-ended, optional thinking time, tap any sentence to correct it, copy the finished story.
+- **Own devices / Student groups** (`online.html?game=story`): each player writes on their own phone, with words from their own decks.
+
+## How Well Do You Know Me? (Nadu, `/online.html?game=know`)
+
+A question about one player: they answer truthfully, everyone else guesses, and the server shows the answers only when everyone has finished. The player it's about decides whether each guess is right. 60 questions in English and Korean, in 5 topics: edit them in `public/js/know-questions.js`.
+
+Neither online game has a timer, so players can answer hours apart (rooms last 3 days after the last action). Rules: `public/js/online-extra.js`; screens: `online-extra-ui.js`.
+
 ## Taboo (`/taboo.html`)
 
 - **Explainer view** (`/taboo.html`) — setup, the card with its taboo words, and the Correct / Taboo / Skip buttons. This is the screen the explaining student holds or sits at.
@@ -65,6 +80,7 @@ One codebase, two front doors. `public/js/edition.js` holds each edition's name,
 | `korean` — TOPIK decks, team languages | | ✓ |
 | `koreanMenus` — EN / 한국어 switch | | ✓ |
 | `teacherRooms` — 🌐 Online, phones join the teacher's room (`join.html`, `/api/rooms`) | ✓ | |
+| `coupleGames` — How Well Do You Know Me? | | ✓ |
 | `playerRooms` — student groups / Own devices: server-run rooms (`online.html`, `/api/room`) | ✓ | ✓ |
 
 Markup for one edition only carries `data-only="classroom"` or `data-only="nadu"`; Nadu-only styles at the end of `app.css` are scoped to `html[data-edition="nadu"]`.

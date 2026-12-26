@@ -10,6 +10,9 @@ import { mountTeamBoard } from './team-board.js';
 import {
   MAX_TEAMS, teamCount, teamName, members, explainerOf, turnLimit, scoreLog, seatFor, canRun,
 } from './online-engine.js';
+import { isExtra, EXTRA_STYLES } from './online-extra.js';
+import { mountExtra } from './online-extra-ui.js';
+import { KNOW_CATS } from './know-questions.js';
 
 const $ = (s) => document.querySelector(s);
 const seen = seenStore('online');
@@ -43,7 +46,7 @@ const saveProfile = () => save('online.profile.v1', profile);
 let code = null;
 let pid = null;
 const GAME_PARAM = new URLSearchParams(location.search).get('game');
-let pendingStyle = ['taboo', 'hotseat', 'whoami'].includes(GAME_PARAM) ? GAME_PARAM : null;
+let pendingStyle = (EDITION.features.coupleGames ? ['taboo', 'hotseat', 'whoami', 'story', 'know'] : ['taboo', 'hotseat', 'whoami', 'story']).includes(GAME_PARAM) ? GAME_PARAM : null;
 let createdHere = false;
 let ws = null;
 let state = null;
@@ -224,6 +227,17 @@ function renderLobby() {
   $('#rounds-note').textContent = s.mode === 'coop' ? t('roundsCoop') : t('roundsTeams');
   $('#sounds').checked = sounds;
 
+  // Story Chain and How Well Do You Know Me? have their own rules, and no turns against the clock
+  const extra = EXTRA_STYLES.includes(s.style);
+  document.querySelectorAll('[data-for]').forEach((el) => { const f = el.dataset.for; if (f === 'turns' ? extra : f !== s.style) el.hidden = true; else if (el.id !== 'teams-rule' && el.id !== 'avoid-rule') el.hidden = false; });
+  $('#decks-panel').hidden = s.style === 'know';
+  if (s.style === 'story') $('#decks-note').textContent = t('storyDecksNote');
+  if (document.activeElement !== $('#story-length')) $('#story-length').value = s.storyLength ?? 12;
+  $('#story-starter').checked = s.storyStarter ?? true;
+  if (document.activeElement !== $('#know-count')) $('#know-count').value = s.knowCount ?? 5;
+  const cats = s.knowCats || KNOW_CATS;
+  $('#know-cats').innerHTML = `<label class="check"><input type="checkbox" data-cat="all" ${cats.length === KNOW_CATS.length ? 'checked' : ''}> <b>${esc(t('knowAll'))}</b></label>${KNOW_CATS.map((c) => `<label class="check"><input type="checkbox" data-cat="${c}" ${cats.includes(c) ? 'checked' : ''}> ${esc(T[ui].knowCat[c])}</label>`).join('')}`;
+
   // players: in team games everyone is shown on the team board; this list just keeps my own row (language)
   const teamGame = s.mode === 'teams';
   $('#team-board').hidden = !teamGame;
@@ -260,6 +274,7 @@ function renderLobby() {
   if (state.order.length < 2) note = t('needTwo');
   else if (s.mode === 'teams' && Array.from({ length: s.teamCount }, (_, i) => members(state, i).length).some((n) => !n)) note = t('emptyTeam');
   else if (s.mode === 'teams' && s.style === 'hotseat' && Array.from({ length: s.teamCount }, (_, i) => members(state, i).length).some((n) => n < 2)) note = t('smallTeam');
+  else if (s.style === 'know') note = cats.length ? '' : t('noCats');
   else if (!mine.length) note = t('noDecks');
   $('#start-note').textContent = note;
   $('#start').disabled = !!note;
@@ -279,6 +294,23 @@ $('#skip-modes').addEventListener('click', (e) => { const b = e.target.closest('
 $('#free-skips').addEventListener('change', (e) => settingsPatch({ freeSkips: +e.target.value }));
 $('#taboo-penalty').onchange = (e) => settingsPatch({ tabooPenalty: e.target.checked });
 $('#rounds').addEventListener('change', (e) => settingsPatch({ rounds: +e.target.value }));
+$('#story-length').addEventListener('change', (e) => settingsPatch({ storyLength: +e.target.value }));
+$('#story-starter').onchange = (e) => settingsPatch({ storyStarter: e.target.checked });
+$('#know-count').addEventListener('change', (e) => settingsPatch({ knowCount: +e.target.value }));
+let lastCat = null; // Shift-click ticks or unticks everything in between
+$('#know-cats').addEventListener('click', (e) => {
+  const box = e.target.closest('[data-cat]'); if (!box) return;
+  const c = box.dataset.cat;
+  let list = c === 'all' ? [...KNOW_CATS] : [c];
+  if (c !== 'all' && e.shiftKey && lastCat) {
+    const [a, b] = [KNOW_CATS.indexOf(lastCat), KNOW_CATS.indexOf(c)].sort((x, y) => x - y);
+    list = KNOW_CATS.slice(a, b + 1);
+  }
+  lastCat = c === 'all' ? null : c;
+  const now = new Set(state.settings.knowCats || KNOW_CATS);
+  list.forEach((x) => (box.checked ? now.add(x) : now.delete(x)));
+  settingsPatch({ knowCats: [...now] });
+});
 $('#sounds').onchange = (e) => { sounds = e.target.checked; save('online.sounds.v1', sounds); };
 $('#players').addEventListener('click', (e) => {
   const tb = e.target.closest('[data-team]');
@@ -345,6 +377,36 @@ const label = (r) => {
   return { correct: t('correct'), taboo: taboo ? t('taboo') : t('foul'), skip: taboo ? t('skip') : t('pass'), timeup: t('timeRanOut') }[r];
 };
 
+/** Cards from my decks, words I haven't used yet first. */
+function myCards(n) {
+  const pool = activeCards(deckSettings.sets);
+  const byId = new Map(pool.map((c) => [c.id, c]));
+  return buildDeck(pool, seen).slice(0, n).map((id) => byId.get(id))
+    .map((c) => ({ id: c.id, word: c.word, taboo: c.taboo, level: c.level, lang: cardLang(c) }));
+}
+let extraUi = null; // Story Chain / How Well Do You Know Me? (online-extra-ui.js)
+let extraWas = '';
+function renderExtra() {
+  const s = state;
+  extraUi ||= mountExtra({
+    stage: $('#stage'), t, ui: () => ui, state: () => state, get pid() { return pid; }, online: () => online, send, langName,
+    // words in the language I'm practising, if my decks have any
+    hand: () => { const all = myCards(400); const mine = all.filter((c) => c.lang === state.players[pid]?.lang); return (mine.length ? mine : all).slice(0, 8); },
+  });
+  $('#play').style.setProperty('--team', '#27c3c9');
+  $('#cur-team').innerHTML = `<span class="dot" style="background:#27c3c9"></span><span class="chip-text">${esc(extraUi.progress())}</span>`;
+  $('#timer').textContent = ''; $('#pause').hidden = true; $('#teams-btn').hidden = true; $('#end-game').hidden = s.phase === 'over';
+  $('#scoreboard').hidden = s.settings.style !== 'know' || s.phase === 'over';
+  if (s.know) $('#scoreboard').innerHTML = s.order.map((p) => `<div class="score" style="--team:#27c3c9"><span class="score-name" translate="no">${esc(s.players[p].name)}</span><span class="score-adj"><b>${s.know.pts[p] || 0}</b></span></div>`).join('');
+  // a sound when the game moves on
+  const now = s.phase === 'story' ? `s${s.story.lines.length}` : s.phase === 'know' ? `${s.know.key}${s.know.step}` : s.phase;
+  if (sounds && extraWas && extraWas !== now) sfx[s.phase === 'over' ? 'start' : 'correct']();
+  const line = s.story?.lines[s.story.lines.length - 1];
+  if (extraWas !== now && line?.by === pid) seen.add(wordKey(line.word)); // my next words are fresh ones
+  extraWas = now;
+  extraUi.render();
+}
+
 let prev = { phase: null, logLen: 0 };
 let timeUpSent = false;
 
@@ -356,8 +418,10 @@ function onState(s) {
     createdHere = false;
   }
   translateStatic();
-  if (s.phase === 'lobby') { show('lobby'); renderLobby(); prev = { phase: s.phase, logLen: 0 }; return; }
+  if (s.phase === 'lobby') { extraWas = ''; extraUi?.reset(); $('#stage').innerHTML = ''; show('lobby'); renderLobby(); prev = { phase: s.phase, logLen: 0 }; return; }
   show('play');
+  if (isExtra(s)) { prev = { phase: s.phase, logLen: 0 }; renderExtra(); return; }
+  $('#scoreboard').hidden = false;
 
   // sounds for what just happened
   const logLen = s.turn?.log.length || 0;
@@ -540,10 +604,7 @@ function renderScores() {
 }
 
 function beginTurn() {
-  const pool = activeCards(deckSettings.sets);
-  const byId = new Map(pool.map((c) => [c.id, c]));
-  const cards = buildDeck(pool, seen).slice(0, CARDS_PER_TURN).map((id) => byId.get(id))
-    .map((c) => ({ id: c.id, word: c.word, taboo: c.taboo, level: c.level, lang: cardLang(c) }));
+  const cards = myCards(CARDS_PER_TURN);
   if (!cards.length) { const el = $('#turn-err'); if (el) el.textContent = t('errNoCards'); return; }
   send({ type: 'beginTurn', cards });
 }
@@ -598,7 +659,7 @@ function remaining() {
 }
 let lastSec = null;
 function tick() {
-  if (!state || state.phase === 'lobby') return;
+  if (!state || state.phase === 'lobby' || isExtra(state)) return;
   const ms = remaining();
   const sec = Math.ceil(ms / 1000);
   const el = $('#timer');

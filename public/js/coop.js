@@ -76,7 +76,7 @@ export function setupModeSwitch({ settings, save, kind }) {
     if (document.activeElement !== $('#class-name')) $('#class-name').value = settings.className || '';
     const k = typeof kind === 'function' ? kind() : kind;
     const b = bestFor(k, coopName(settings));
-    $('#coop-hint').textContent = `Everyone plays together for one score.${b === null ? '' : ` ${coopName(settings)}’s best: ${b}.`} Each turn, ${k === 'taboo' ? 'the next student explains' : 'the next student takes the hot seat'}.`;
+    $('#coop-hint').textContent = k === 'story' ? 'Everyone writes one story together, with no points.' : `Everyone plays together for one score.${b === null ? '' : ` ${coopName(settings)}’s best: ${b}.`} Each turn, ${k === 'taboo' ? 'the next student explains' : 'the next student takes the hot seat'}.`;
     document.querySelectorAll('[data-per-team]').forEach((el) => { el.textContent = coop ? 'turns' : 'turns per team'; });
   };
   seg.addEventListener('click', (e) => {
